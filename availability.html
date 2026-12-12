@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Availability – 1UP Training Services</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f9fa;--card:#fff;--ink:#0f2a35;--mute:#4d6670;--line:#d5e2e6;--a:#1f7a52;--abg:#e0f1ec;--l:#9a6200;--lbg:#fdf0d5;--b:#b32626;--bbg:#fbe3e3;--c:#6b7a80;--cbg:#eceff0;--teal:#0b4f60;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1a20;--card:#13262e;--ink:#e8f1f3;--mute:#9bb3bb;--line:#24404a;--a:#4cc791;--abg:#17382b;--l:#f0b440;--lbg:#3d3115;--b:#f07a7a;--bbg:#412222;--c:#8a9aa0;--cbg:#1d3039;--teal:#7cc7d8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:24px 16px 48px}
+a{color:var(--teal)}
+h1{font:800 clamp(26px,6vw,34px)/1.15 Georgia,serif;margin:12px 0 4px}
+.sub{color:var(--mute);margin:0 0 16px}
+.m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.mh b{font:700 20px Georgia,serif}.mh small{color:var(--mute)}
+.d{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.w{font-size:12px;color:var(--mute);padding:2px 0}
+.x{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:15px}
+.s-a{background:var(--abg);color:var(--a);font-weight:600}
+.s-l{background:var(--lbg);color:var(--l);font-weight:600}
+.s-b{background:var(--bbg);color:var(--b);font-weight:600;text-decoration:line-through}
+.s-c{background:var(--cbg);color:var(--c)}
+.today{outline:2px solid var(--teal)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0;font-size:14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:4px;display:inline-block}
+.btn{display:inline-block;background:#c9202f;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html">&larr; Back to 1UP Training Services</a>
+  <h1>Availability</h1>
+  <p class="sub">Green and yellow days are open. Contact us to reserve your day.</p>
+  <div id="app"></div>
+  <div class="legend">
+    <span><i class="dot s-a"></i>Available</span><span><i class="dot s-l"></i>Limited</span>
+    <span><i class="dot s-b"></i>Booked</span><span><i class="dot s-c"></i>Closed</span>
+  </div>
+  <a class="btn" href="index.html#book">Reserve your seat</a>
+</div>
+<script>
+/* To update availability: change "days" below. a = available, l = limited, b = booked, c = closed.
+   Weekdays in closedDays (0 = Sunday ... 6 = Saturday) are closed unless a day is listed. */
+var YEAR = 2027;
+var DATA = {"closedDays":[0,6],"days":{"2027-01-01":"c","2027-01-04":"c","2027-01-05":"c","2027-01-06":"c","2027-01-07":"c","2027-01-08":"c","2027-01-11":"c","2027-01-12":"c","2027-01-13":"c","2027-01-14":"c","2027-01-15":"c","2027-01-21":"l","2027-01-23":"l","2027-01-24":"l","2027-01-26":"l","2027-01-28":"l","2027-01-30":"l"}};
+var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var WD=['Su','Mo','Tu','We','Th','Fr','Sa'];
+var t=new Date(), m=t.getFullYear()===YEAR?t.getMonth():(t.getFullYear()<YEAR?0:11);
+function st(d){var k=YEAR+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  if(DATA.days[k])return DATA.days[k];return DATA.closedDays.indexOf(new Date(YEAR,m,d).getDay())>-1?'c':'a'}
+var n=new Date(YEAR,m+1,0).getDate(),first=new Date(YEAR,m,1).getDay(),open=0;
+var card=document.createElement('div');card.className='m';
+var h=document.createElement('div');h.className='mh';
+var b=document.createElement('b');b.textContent=MN[m]+' '+YEAR;h.appendChild(b);
+var sm=document.createElement('small');h.appendChild(sm);card.appendChild(h);
+var g=document.createElement('div');g.className='d';
+WD.forEach(function(w){var e=document.createElement('div');e.className='w';e.textContent=w;g.appendChild(e)});
+for(var i=0;i<first;i++)g.appendChild(document.createElement('div'));
+for(var d=1;d<=n;d++){var s=st(d);if(s==='a'||s==='l')open++;
+  var el=document.createElement('div');el.className='x s-'+s;el.textContent=d;
+  if(t.getFullYear()===YEAR&&t.getMonth()===m&&t.getDate()===d)el.classList.add('today');
+  g.appendChild(el)}
+sm.textContent=open+' open days';card.appendChild(g);
+document.getElementById('app').appendChild(card);
+</script>
+</body>
+</html>
