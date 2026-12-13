@@ -124,19 +124,23 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
       <h2>Reserve your seat</h2>
       <p>Choose your course, then pick any day that is open on our <a href="availability.html">availability calendar</a>. We will reply within one business day with payment and arrival details.</p>
       <div class="note">Already took the online portion? Choose your course and note it in the form. We will confirm your hands-on skills session.</div>
-      <form id="bookform" novalidate>
+      <form id="bookform" method="POST" novalidate>
+        <input type="hidden" name="_subject" id="fsubj" value="New class request">
+        <input type="hidden" name="_next" id="fnext" value="">
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_autoresponse" value="Thank you for requesting a class with 1UP Training Services! We received your request and will reply within one business day with payment and arrival details. Questions? Call us at (916) 835-2294.">
         <label>Class
-          <select id="cls" required></select>
+          <select id="cls" name="Course" required></select>
         </label>
         <label>Preferred date
-          <select id="dt" required></select>
+          <select id="dt" name="Preferred_date" required></select>
         </label>
         <p class="seats" style="margin:-6px 0 10px">Only days open on our <a href="availability.html">availability calendar</a> are listed.</p>
-        <label>Full name <input id="nm" autocomplete="name" required></label>
-        <label>Email <input id="em" type="email" autocomplete="email" required></label>
-        <label>Phone <input id="ph" type="tel" autocomplete="tel"></label>
-        <label>Number of people <input id="ct" type="number" min="1" value="1"></label>
-        <label>Anything we should know? <textarea id="nt" rows="3"></textarea></label>
+        <label>Full name <input id="nm" name="Name" autocomplete="name" required></label>
+        <label>Email <input id="em" name="email" type="email" autocomplete="email" required></label>
+        <label>Phone <input id="ph" name="Phone" type="tel" autocomplete="tel"></label>
+        <label>Number of people <input id="ct" name="People" type="number" min="1" value="1"></label>
+        <label>Anything we should know? <textarea id="nt" name="Notes" rows="3"></textarea></label>
         <button class="btn" type="submit">Send request</button>
         <div id="msg" role="status"></div>
       </form>
@@ -162,7 +166,7 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
 <script src="availability-data.js"></script>
 <script>
 /* Edit these before you go live */
-var CONTACT_EMAIL = "hello@yourdomain.com";
+var CONTACT_EMAIL = "nairuy10@gmail.com";   /* Put your business email here. Booking requests are sent to it, and clients get an automatic confirmation. */
 var PAYMENT_URL = "https://venmo.com/u/OneUp-Training";   /* Venmo business profile */
 var A = window.AVAIL, dt = document.getElementById('dt');
 function aStatus(d){
@@ -210,14 +214,14 @@ document.getElementById('zellebtn').addEventListener('click', function(){
 });
 
 document.getElementById('bookform').addEventListener('submit', function(e){
-  e.preventDefault();
-  var nm = document.getElementById('nm').value.trim(), em = document.getElementById('em').value.trim(), msg = document.getElementById('msg');
-  if (!dt.value) { msg.textContent = 'Please choose an open date from the list.'; return; }
-  if (!nm || !/^\S+@\S+\.\S+$/.test(em)) { msg.textContent = 'Enter your name and a valid email so we can reply.'; return; }
-  var body = 'Class: ' + sel.value + '\nPreferred date: ' + dt.options[dt.selectedIndex].text + '\nName: ' + nm + '\nEmail: ' + em + '\nPhone: ' + document.getElementById('ph').value +
-    '\nPeople: ' + document.getElementById('ct').value + '\nNotes: ' + document.getElementById('nt').value;
-  msg.textContent = 'Opening your email app to send the request.';
-  window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('Class request: ' + sel.value) + '&body=' + encodeURIComponent(body);
+  var f = this, nm = document.getElementById('nm').value.trim(), em = document.getElementById('em').value.trim(), msg = document.getElementById('msg');
+  if (!dt.value) { e.preventDefault(); msg.textContent = 'Please choose an open date from the list.'; return; }
+  if (!nm || !/^\S+@\S+\.\S+$/.test(em)) { e.preventDefault(); msg.textContent = 'Enter your name and a valid email so we can reply.'; return; }
+  if (!CONTACT_EMAIL || /yourdomain/.test(CONTACT_EMAIL)) { e.preventDefault(); msg.textContent = 'Online requests are not switched on yet. Please call (916) 835-2294.'; return; }
+  f.action = 'https://formsubmit.co/' + CONTACT_EMAIL;
+  document.getElementById('fsubj').value = 'New class request: ' + sel.value + ' on ' + dt.options[dt.selectedIndex].text;
+  document.getElementById('fnext').value = new URL('thanks.html', location.href).href;
+  msg.textContent = 'Sending your request…';
 });
 </script>
 </body>
