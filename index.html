@@ -133,6 +133,10 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
         <label>Class
           <select id="cls" required></select>
         </label>
+        <label>Preferred date
+          <select id="dt" required></select>
+        </label>
+        <p class="seats" style="margin:-6px 0 10px">Only days open on our <a href="availability.html">availability calendar</a> are listed.</p>
         <label>Full name <input id="nm" autocomplete="name" required></label>
         <label>Email <input id="em" type="email" autocomplete="email" required></label>
         <label>Phone <input id="ph" type="tel" autocomplete="tel"></label>
@@ -160,26 +164,50 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
   </footer>
 </div>
 
+<script src="availability-data.js"></script>
 <script>
 /* Edit these before you go live */
 var CONTACT_EMAIL = "hello@yourdomain.com";
 var PAYMENT_URL = "https://venmo.com/u/OneUp-Training";   /* Venmo business profile */
+var A = window.AVAIL, dt = document.getElementById('dt');
+function aStatus(d){
+  var k = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if (d.getFullYear() !== A.year) return 'c';
+  if (A.days[k]) return A.days[k];
+  return A.closedDays.indexOf(d.getDay()) > -1 ? 'c' : 'a';
+}
+function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function pretty(d){ return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+function parse(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+/* Class dates are checked against the calendar: a class on a closed or booked day is hidden. Replace these samples with your real classes. */
 var CLASSES = [
-  {name:"BLS Provider", date:"Sat, Jan 10", time:"9:00 AM – 1:00 PM", seats:"6 seats left", place:"Sacramento"},
-  {name:"ACLS Provider", date:"Sat, Jan 17", time:"8:00 AM – 4:30 PM", seats:"4 seats left", place:"Sacramento"},
-  {name:"First Aid CPR AED", date:"Sat, Jan 24", time:"9:00 AM – 1:00 PM", seats:"8 seats left", place:"Sacramento"},
-  {name:"BLS Provider", date:"Tue, Feb 3", time:"6:00 PM – 10:00 PM", seats:"8 seats left", place:"Sacramento"}
+  {name:"BLS Provider", date:"2027-01-19", time:"9:00 AM – 1:00 PM", seats:"6 seats left", place:"Sacramento"},
+  {name:"ACLS Provider", date:"2027-01-22", time:"8:00 AM – 4:30 PM", seats:"4 seats left", place:"Sacramento"},
+  {name:"First Aid CPR AED", date:"2027-01-27", time:"9:00 AM – 1:00 PM", seats:"8 seats left", place:"Sacramento"},
+  {name:"BLS Provider", date:"2027-02-03", time:"6:00 PM – 10:00 PM", seats:"8 seats left", place:"Sacramento"}
 ];
+/* Date list: every open or limited day in the next 120 days */
+var now = new Date(), startD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+if (startD.getFullYear() < A.year) startD = new Date(A.year,0,1);
+for (var i = 0; i < 120; i++) {
+  var d = new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + i), st = aStatus(d);
+  if (st === 'a' || st === 'l') dt.add(new Option(pretty(d) + (st === 'l' ? ' (limited)' : ''), iso(d)));
+}
+if (!dt.options.length) { dt.add(new Option('No open dates listed. Please call us', '')); }
 var sched = document.getElementById('sched'), sel = document.getElementById('cls');
-CLASSES.forEach(function(c,i){
-  var label = c.name + ", " + c.date + ", " + c.time;
+CLASSES.forEach(function(c){
+  var d = parse(c.date), st = aStatus(d);
+  if (st !== 'a' && st !== 'l') return;
+  if (d < startD) return;
+  var label = c.name + ", " + pretty(d) + ", " + c.time;
   var row = document.createElement('div'); row.className = 'row';
-  row.innerHTML = '<strong>' + c.name + '</strong><span>' + c.date + '<br><span class="seats">' + c.time + '</span></span><span class="seats">' + c.seats + '</span>';
+  row.innerHTML = '<strong>' + c.name + '</strong><span>' + pretty(d) + '<br><span class="seats">' + c.time + '</span></span><span class="seats">' + c.seats + (st === 'l' ? ' · limited' : '') + '</span>';
   var b = document.createElement('a'); b.className = 'btn'; b.href = '#book'; b.textContent = 'Reserve';
-  b.addEventListener('click', function(){ sel.value = label; });
+  b.addEventListener('click', function(){ sel.value = label; dt.value = c.date; });
   row.appendChild(b); sched.appendChild(row);
-  sel.add(new Option(label, label));
+  var o = new Option(label, label); o.setAttribute('data-date', c.date); sel.add(o);
 });
+sel.addEventListener('change', function(){ var o = sel.options[sel.selectedIndex], k = o && o.getAttribute('data-date'); if (k) dt.value = k; });
 sel.add(new Option("Group training", "Group training"));
 sel.add(new Option("Not sure yet", "Not sure yet"));
 document.querySelectorAll('[data-pick]').forEach(function(a){a.addEventListener('click',function(){sel.value=a.getAttribute('data-pick')})});
@@ -199,8 +227,9 @@ document.getElementById('zellebtn').addEventListener('click', function(){
 document.getElementById('bookform').addEventListener('submit', function(e){
   e.preventDefault();
   var nm = document.getElementById('nm').value.trim(), em = document.getElementById('em').value.trim(), msg = document.getElementById('msg');
+  if (!dt.value) { msg.textContent = 'Please choose an open date from the list.'; return; }
   if (!nm || !/^\S+@\S+\.\S+$/.test(em)) { msg.textContent = 'Enter your name and a valid email so we can reply.'; return; }
-  var body = 'Class: ' + sel.value + '\nName: ' + nm + '\nEmail: ' + em + '\nPhone: ' + document.getElementById('ph').value +
+  var body = 'Class: ' + sel.value + '\nPreferred date: ' + dt.options[dt.selectedIndex].text + '\nName: ' + nm + '\nEmail: ' + em + '\nPhone: ' + document.getElementById('ph').value +
     '\nPeople: ' + document.getElementById('ct').value + '\nNotes: ' + document.getElementById('nt').value;
   msg.textContent = 'Opening your email app to send the request.';
   window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('Class request: ' + sel.value) + '&body=' + encodeURIComponent(body);
