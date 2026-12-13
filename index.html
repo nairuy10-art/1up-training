@@ -76,7 +76,7 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
   <header class="top">
     <a class="brand" href="#top">1UP Training Services</a>
     <nav aria-label="Main">
-      <a href="#classes">Classes</a><a href="#schedule">Schedule</a><a href="availability.html">Availability</a><a href="#groups">Groups</a><a href="#faq">FAQ</a><a href="#book">Book</a>
+      <a href="#classes">Classes</a><a href="availability.html">Availability</a><a href="#groups">Groups</a><a href="#faq">FAQ</a><a href="#book">Book</a>
     </nav>
   </header>
 
@@ -85,7 +85,7 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
       <h1>Learn CPR from someone who does this for a living.</h1>
       <svg class="ecg" viewBox="0 0 1000 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 H220 L245 40 L260 12 L282 62 L300 28 L318 40 H520 L545 40 L560 12 L582 62 L600 28 L618 40 H1000"/></svg>
       <p class="lead">Small, hands-on classes for BLS, ACLS, and First Aid CPR AED. Pick a date, reserve your seat, and leave with your card the same day.</p>
-      <a class="btn" href="#schedule">See upcoming classes</a>
+      <a class="btn" href="#book">Reserve your seat</a>
       <a class="btn alt" href="#groups" style="margin-left:8px">Train your team on-site</a>
     </div>
 
@@ -114,14 +114,6 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
       </div>
     </section>
 
-    <section id="schedule">
-      <h2>Upcoming classes</h2>
-      <p>Choose any course, then pick a day that is open on our calendar. Seats are limited so everyone gets time on the manikins.</p>
-      <div class="sched" id="sched"></div>
-      <p style="margin-top:18px"><a class="btn alt" href="availability.html">View our availability calendar</a></p>
-      <div class="note">Already took the online portion? Choose your course and note it in the form. We will confirm your hands-on skills session.</div>
-    </section>
-
     <section id="groups">
       <h2>On-site group training</h2>
       <p>We bring manikins, AEDs, and an instructor to your clinic, office, school, or gym. Groups of 6 or more get a flat group rate and flexible hours, including evenings and weekends.</p>
@@ -130,7 +122,8 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
 
     <section id="book">
       <h2>Reserve your seat</h2>
-      <p>Send your request and we will reply within one business day with payment and arrival details.</p>
+      <p>Choose your course, then pick any day that is open on our <a href="availability.html">availability calendar</a>. We will reply within one business day with payment and arrival details.</p>
+      <div class="note">Already took the online portion? Choose your course and note it in the form. We will confirm your hands-on skills session.</div>
       <form id="bookform" novalidate>
         <label>Class
           <select id="cls" required></select>
@@ -181,8 +174,6 @@ function aStatus(d){
 function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function pretty(d){ return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
 function parse(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
-/* Add any course you teach to this list. Clients can reserve any course on any open day. */
-var COURSES = ["BLS Provider", "ACLS", "First Aid CPR AED"];
 /* Open days: every open or limited day in the next 120 days, straight from the calendar */
 var now = new Date(), startD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 if (startD.getFullYear() < A.year) startD = new Date(A.year,0,1);
@@ -196,27 +187,15 @@ for (var i = 0; i < 120; i++) {
   }
 }
 if (!openDays.length) { dt.add(new Option('No open dates listed. Please call us', '')); }
-var sched = document.getElementById('sched'), sel = document.getElementById('cls');
-COURSES.forEach(function(name){
-  var row = document.createElement('div'); row.className = 'row';
-  var t = document.createElement('strong'); t.textContent = name; row.appendChild(t);
-  var chips = document.createElement('span');
-  var lab = document.createElement('span'); lab.className = 'seats'; lab.textContent = 'Next open days: '; chips.appendChild(lab);
-  if (!openDays.length) { chips.appendChild(document.createTextNode('call us for dates')); }
-  openDays.slice(0,3).forEach(function(o){
-    var c = document.createElement('a'); c.className = 'chip'; c.href = '#book'; c.textContent = o.short;
-    c.addEventListener('click', function(){ sel.value = name; dt.value = o.k; });
-    chips.appendChild(c);
-  });
-  row.appendChild(chips);
-  var b = document.createElement('a'); b.className = 'btn'; b.href = '#book'; b.textContent = 'Reserve';
-  b.addEventListener('click', function(){ sel.value = name; });
-  row.appendChild(b); sched.appendChild(row);
-  sel.add(new Option(name, name));
-});
+var sel = document.getElementById('cls');
+A.courses.forEach(function(name){ sel.add(new Option(name, name)); });
 sel.add(new Option("Group training", "Group training"));
 sel.add(new Option("Not sure yet", "Not sure yet"));
 document.querySelectorAll('[data-pick]').forEach(function(a){a.addEventListener('click',function(){sel.value=a.getAttribute('data-pick')})});
+
+var qs = new URLSearchParams(location.search);
+if (qs.get('course')) sel.value = qs.get('course');
+if (qs.get('date')) dt.value = qs.get('date');
 
 var pay = document.getElementById('paylink');
 if (PAYMENT_URL) { pay.href = PAYMENT_URL; pay.target = '_blank'; pay.rel = 'noopener'; }

@@ -25,6 +25,10 @@ h1{font:800 clamp(26px,6vw,34px)/1.15 Georgia,serif;margin:12px 0 4px}
 .s-b{background:var(--bbg);color:var(--b);font-weight:600;text-decoration:line-through}
 .s-c{background:var(--cbg);color:var(--c)}
 .today{outline:2px solid var(--teal)}
+.pick{display:block;margin-bottom:12px;font-weight:600}
+.pick select{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+a.x{text-decoration:none}
+a.x:hover{filter:brightness(.93)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0;font-size:14px}
 .legend span{display:flex;align-items:center;gap:6px}
 .dot{width:12px;height:12px;border-radius:4px;display:inline-block}
@@ -35,7 +39,8 @@ h1{font:800 clamp(26px,6vw,34px)/1.15 Georgia,serif;margin:12px 0 4px}
 <div class="wrap">
   <a href="index.html">&larr; Back to 1UP Training Services</a>
   <h1>Availability</h1>
-  <p class="sub">Green and yellow days are open. Contact us to reserve your day.</p>
+  <p class="sub">Choose a course, then tap an open day to reserve it.</p>
+  <label class="pick">Course <select id="course"></select></label>
   <div id="app"></div>
   <div class="legend">
     <span><i class="dot s-a"></i>Available</span><span><i class="dot s-l"></i>Limited</span>
@@ -51,6 +56,8 @@ var WD=['Su','Mo','Tu','We','Th','Fr','Sa'];
 var t=new Date(), m=t.getFullYear()===YEAR?t.getMonth():(t.getFullYear()<YEAR?0:11);
 function st(d){var k=YEAR+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
   if(DATA.days[k])return DATA.days[k];return DATA.closedDays.indexOf(new Date(YEAR,m,d).getDay())>-1?'c':'a'}
+var links=[],course=document.getElementById('course');
+DATA.courses.forEach(function(c){course.add(new Option(c,c))});
 var n=new Date(YEAR,m+1,0).getDate(),first=new Date(YEAR,m,1).getDay(),open=0;
 var card=document.createElement('div');card.className='m';
 var h=document.createElement('div');h.className='mh';
@@ -60,11 +67,14 @@ var g=document.createElement('div');g.className='d';
 WD.forEach(function(w){var e=document.createElement('div');e.className='w';e.textContent=w;g.appendChild(e)});
 for(var i=0;i<first;i++)g.appendChild(document.createElement('div'));
 for(var d=1;d<=n;d++){var s=st(d);if(s==='a'||s==='l')open++;
-  var el=document.createElement('div');el.className='x s-'+s;el.textContent=d;
+  var el=document.createElement(s==='a'||s==='l'?'a':'div');el.className='x s-'+s;el.textContent=d;
+  if(el.tagName==='A'){el.dataset.k=YEAR+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');links.push(el)}
   if(t.getFullYear()===YEAR&&t.getMonth()===m&&t.getDate()===d)el.classList.add('today');
   g.appendChild(el)}
 sm.textContent=open+' open days';card.appendChild(g);
 document.getElementById('app').appendChild(card);
+function upd(){links.forEach(function(a){a.href='index.html?course='+encodeURIComponent(course.value)+'&date='+a.dataset.k+'#book'})}
+course.addEventListener('change',upd);upd();
 </script>
 </body>
 </html>
