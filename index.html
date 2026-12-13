@@ -49,8 +49,10 @@ section{padding:48px 0;border-top:1px solid var(--line)}
 .course ul{margin:0;padding-left:18px;color:var(--muted);font-size:.95rem}
 .price{font:700 1.5rem var(--head);margin-top:14px}
 .sched{margin-top:20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
-.row{display:grid;grid-template-columns:1.2fr 1.4fr .8fr auto;gap:12px;align-items:center;padding:16px 20px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr 2fr auto;gap:12px;align-items:center;padding:16px 20px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
+.chip{display:inline-block;margin:3px 6px 3px 0;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-size:.92rem;text-decoration:none;color:inherit}
+.chip:hover{border-color:var(--teal,#0b4f60)}
 .row strong{font-family:var(--head)}
 .seats{color:var(--muted);font-size:.9rem}
 .note{background:var(--mint);border-radius:10px;padding:14px 18px;font-size:.95rem;margin-top:18px}
@@ -114,10 +116,10 @@ footer{padding:36px 0;border-top:1px solid var(--line);color:var(--muted);font-s
 
     <section id="schedule">
       <h2>Upcoming classes</h2>
-      <p>Seats are limited so everyone gets time on the manikins.</p>
+      <p>Choose any course, then pick a day that is open on our calendar. Seats are limited so everyone gets time on the manikins.</p>
       <div class="sched" id="sched"></div>
       <p style="margin-top:18px"><a class="btn alt" href="availability.html">View our availability calendar</a></p>
-      <div class="note">Already took the online portion? Choose your class and note it in the form. We will confirm your hands-on skills session.</div>
+      <div class="note">Already took the online portion? Choose your course and note it in the form. We will confirm your hands-on skills session.</div>
     </section>
 
     <section id="groups">
@@ -179,35 +181,39 @@ function aStatus(d){
 function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function pretty(d){ return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
 function parse(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
-/* Class dates are checked against the calendar: a class on a closed or booked day is hidden. Replace these samples with your real classes. */
-var CLASSES = [
-  {name:"BLS Provider", date:"2027-01-19", time:"9:00 AM – 1:00 PM", seats:"6 seats left", place:"Sacramento"},
-  {name:"ACLS Provider", date:"2027-01-22", time:"8:00 AM – 4:30 PM", seats:"4 seats left", place:"Sacramento"},
-  {name:"First Aid CPR AED", date:"2027-01-27", time:"9:00 AM – 1:00 PM", seats:"8 seats left", place:"Sacramento"},
-  {name:"BLS Provider", date:"2027-02-03", time:"6:00 PM – 10:00 PM", seats:"8 seats left", place:"Sacramento"}
-];
-/* Date list: every open or limited day in the next 120 days */
+/* Add any course you teach to this list. Clients can reserve any course on any open day. */
+var COURSES = ["BLS Provider", "ACLS", "First Aid CPR AED"];
+/* Open days: every open or limited day in the next 120 days, straight from the calendar */
 var now = new Date(), startD = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 if (startD.getFullYear() < A.year) startD = new Date(A.year,0,1);
+var openDays = [];
 for (var i = 0; i < 120; i++) {
   var d = new Date(startD.getFullYear(), startD.getMonth(), startD.getDate() + i), st = aStatus(d);
-  if (st === 'a' || st === 'l') dt.add(new Option(pretty(d) + (st === 'l' ? ' (limited)' : ''), iso(d)));
+  if (st === 'a' || st === 'l') {
+    var lbl = pretty(d) + (st === 'l' ? ' (limited)' : '');
+    openDays.push({k: iso(d), label: lbl, short: pretty(d)});
+    dt.add(new Option(lbl, iso(d)));
+  }
 }
-if (!dt.options.length) { dt.add(new Option('No open dates listed. Please call us', '')); }
+if (!openDays.length) { dt.add(new Option('No open dates listed. Please call us', '')); }
 var sched = document.getElementById('sched'), sel = document.getElementById('cls');
-CLASSES.forEach(function(c){
-  var d = parse(c.date), st = aStatus(d);
-  if (st !== 'a' && st !== 'l') return;
-  if (d < startD) return;
-  var label = c.name + ", " + pretty(d) + ", " + c.time;
+COURSES.forEach(function(name){
   var row = document.createElement('div'); row.className = 'row';
-  row.innerHTML = '<strong>' + c.name + '</strong><span>' + pretty(d) + '<br><span class="seats">' + c.time + '</span></span><span class="seats">' + c.seats + (st === 'l' ? ' · limited' : '') + '</span>';
+  var t = document.createElement('strong'); t.textContent = name; row.appendChild(t);
+  var chips = document.createElement('span');
+  var lab = document.createElement('span'); lab.className = 'seats'; lab.textContent = 'Next open days: '; chips.appendChild(lab);
+  if (!openDays.length) { chips.appendChild(document.createTextNode('call us for dates')); }
+  openDays.slice(0,3).forEach(function(o){
+    var c = document.createElement('a'); c.className = 'chip'; c.href = '#book'; c.textContent = o.short;
+    c.addEventListener('click', function(){ sel.value = name; dt.value = o.k; });
+    chips.appendChild(c);
+  });
+  row.appendChild(chips);
   var b = document.createElement('a'); b.className = 'btn'; b.href = '#book'; b.textContent = 'Reserve';
-  b.addEventListener('click', function(){ sel.value = label; dt.value = c.date; });
+  b.addEventListener('click', function(){ sel.value = name; });
   row.appendChild(b); sched.appendChild(row);
-  var o = new Option(label, label); o.setAttribute('data-date', c.date); sel.add(o);
+  sel.add(new Option(name, name));
 });
-sel.addEventListener('change', function(){ var o = sel.options[sel.selectedIndex], k = o && o.getAttribute('data-date'); if (k) dt.value = k; });
 sel.add(new Option("Group training", "Group training"));
 sel.add(new Option("Not sure yet", "Not sure yet"));
 document.querySelectorAll('[data-pick]').forEach(function(a){a.addEventListener('click',function(){sel.value=a.getAttribute('data-pick')})});
